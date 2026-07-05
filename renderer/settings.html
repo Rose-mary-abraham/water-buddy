@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Water Buddy — Settings</title>
+<style>
+  :root {
+    --ink: #1b3a4b;
+    --water: #3fb6e8;
+    --foam: #f5fbfe;
+    --coral: #ff7e67;
+    --line: #d5e8f1;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    background: var(--foam);
+    color: var(--ink);
+    padding: 24px;
+  }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; opacity: 0.65; margin-bottom: 20px; }
+
+  .card {
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card h2 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    opacity: 0.6;
+    margin-bottom: 12px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+  }
+  .row + .row { border-top: 1px solid var(--line); }
+  label { font-size: 14px; font-weight: 700; }
+  .hint { font-size: 12px; opacity: 0.6; font-weight: 400; display: block; margin-top: 2px; }
+
+  input[type="number"], input[type="time"], input[type="text"] {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 7px 10px;
+    border: 2px solid var(--line);
+    border-radius: 9px;
+    width: 110px;
+    color: var(--ink);
+    background: var(--foam);
+  }
+  input:focus { outline: 2px solid var(--water); border-color: var(--water); }
+  input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--coral); }
+
+  .progress-card { text-align: center; }
+  .big-count { font-size: 34px; font-weight: 700; }
+  .big-count span { font-size: 16px; opacity: 0.6; }
+  .bar {
+    height: 12px;
+    background: var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 10px 0 4px;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--water), #7fd0f0);
+    width: 0%;
+    transition: width 0.4s ease;
+    border-radius: 6px;
+  }
+  .paused-note { font-size: 13px; color: var(--coral); font-weight: 700; margin-top: 6px; display: none; }
+
+  .btn-row { display: flex; gap: 8px; margin-top: 8px; justify-content: center; flex-wrap: wrap; }
+  button {
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 2px solid var(--ink);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button:hover { background: var(--foam); }
+  button.primary { background: var(--coral); border-color: var(--coral); color: #fff; }
+  button.primary:hover { filter: brightness(0.95); }
+  button:focus-visible { outline: 3px solid var(--water); outline-offset: 2px; }
+
+  .save-bar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+  .saved-note { font-size: 13px; color: #2c9464; font-weight: 700; opacity: 0; transition: opacity 0.3s; }
+  .saved-note.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <h1>Water Buddy</h1>
+  <div class="subtitle">Tune your reminders. Changes apply right away.</div>
+
+  <div class="card progress-card">
+    <h2>Today</h2>
+    <div class="big-count"><span id="drinks">0</span><span> / <span id="goalLabel">8</span> glasses</span></div>
+    <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+    <div class="paused-note" id="pausedNote">Reminders are paused</div>
+    <div class="btn-row">
+      <button id="pause30">Pause 30m</button>
+      <button id="pause60">Pause 1h</button>
+      <button id="resume">Resume</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Reminders</h2>
+    <div class="row">
+      <label>Remind me every
+        <span class="hint">How often the avatar pops up</span>
+      </label>
+      <input type="number" id="interval" min="5" max="480" step="5" /> 
+    </div>
+    <div class="row">
+      <label>Snooze options
+        <span class="hint">Minutes, comma-separated (max 3)</span>
+      </label>
+      <input type="text" id="snoozeOptions" placeholder="5, 10, 15" />
+    </div>
+    <div class="row">
+      <label>Active hours start
+        <span class="hint">No reminders before this time</span>
+      </label>
+      <input type="time" id="activeStart" />
+    </div>
+    <div class="row">
+      <label>Active hours end
+        <span class="hint">No reminders after this time</span>
+      </label>
+      <input type="time" id="activeEnd" />
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Goal & startup</h2>
+    <div class="row">
+      <label>Daily goal (glasses)</label>
+      <input type="number" id="dailyGoal" min="1" max="30" />
+    </div>
+    <div class="row">
+      <label>Launch at startup</label>
+      <input type="checkbox" id="launchAtStartup" />
+    </div>
+  </div>
+
+  <div class="save-bar">
+    <span class="saved-note" id="savedNote">Saved ✓</span>
+    <button class="primary" id="save">Save changes</button>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  function render(data) {
+    const { settings, state, paused } = data;
+    $("interval").value = settings.intervalMinutes;
+    $("snoozeOptions").value = settings.snoozeOptions.join(", ");
+    $("activeStart").value = settings.activeStart;
+    $("activeEnd").value = settings.activeEnd;
+    $("dailyGoal").value = settings.dailyGoal;
+    $("launchAtStartup").checked = !!settings.launchAtStartup;
+
+    $("drinks").textContent = state.drinks;
+    $("goalLabel").textContent = settings.dailyGoal;
+    const pct = Math.min(100, (state.drinks / settings.dailyGoal) * 100);
+    $("barFill").style.width = pct + "%";
+    $("pausedNote").style.display = paused ? "block" : "none";
+  }
+
+  async function init() {
+    render(await window.waterBuddy.getData());
+  }
+  window.waterBuddy.onStateUpdate(render);
+
+  $("save").addEventListener("click", async () => {
+    const snooze = $("snoozeOptions").value
+      .split(",")
+      .map((s) => parseInt(s.trim(), 10))
+      .filter((n) => Number.isFinite(n) && n >= 1 && n <= 240)
+      .slice(0, 3);
+
+    const patch = {
+      intervalMinutes: clamp(parseInt($("interval").value, 10) || 60, 5, 480),
+      snoozeOptions: snooze.length ? snooze : [5, 10, 15],
+      activeStart: $("activeStart").value || "08:00",
+      activeEnd: $("activeEnd").value || "22:00",
+      dailyGoal: clamp(parseInt($("dailyGoal").value, 10) || 8, 1, 30),
+      launchAtStartup: $("launchAtStartup").checked
+    };
+    await window.waterBuddy.saveSettings(patch);
+    const note = $("savedNote");
+    note.classList.add("show");
+    setTimeout(() => note.classList.remove("show"), 1800);
+  });
+
+  function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+
+  $("pause30").addEventListener("click", () => window.waterBuddy.pause(30));
+  $("pause60").addEventListener("click", () => window.waterBuddy.pause(60));
+  $("resume").addEventListener("click", () => window.waterBuddy.resume());
+
+  init();
+</script>
+</body>
+</html>

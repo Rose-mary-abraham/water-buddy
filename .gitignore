@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build output (electron-builder). build/ (icon source) stays tracked.
+dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

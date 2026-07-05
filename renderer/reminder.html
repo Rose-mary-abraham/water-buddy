@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Water Buddy</title>
+<style>
+  :root {
+    --ink: #1b3a4b;
+    --water: #3fb6e8;
+    --water-deep: #1f8fc4;
+    --foam: #f5fbfe;
+    --coral: #ff7e67;
+    --coral-deep: #e8604a;
+    --skin: #f6c9a8;
+    --hair: #4a3226;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    background: transparent;
+    overflow: hidden;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    user-select: none;
+    height: 100%;
+  }
+
+  #stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 4px;
+    transform: translateY(110%);
+    transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+  #stage.visible { transform: translateY(0); }
+
+  /* ---------------- Speech bubble ---------------- */
+  .bubble {
+    background: var(--foam);
+    border: 2px solid var(--ink);
+    border-radius: 18px;
+    padding: 14px 16px 12px;
+    width: 340px;
+    box-shadow: 0 6px 0 rgba(27, 58, 75, 0.25);
+    position: relative;
+    z-index: 2;
+  }
+  .bubble::after {
+    content: "";
+    position: absolute;
+    bottom: -12px;
+    left: 72px;
+    width: 20px;
+    height: 20px;
+    background: var(--foam);
+    border-right: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+    transform: rotate(45deg);
+  }
+
+  .message {
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 10px;
+  }
+
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .drops { display: flex; gap: 3px; flex-wrap: wrap; }
+  .drop {
+    width: 14px; height: 14px;
+    clip-path: path("M7 0 C7 0 13 6.5 13 9.6 A6 6 0 1 1 1 9.6 C1 6.5 7 0 7 0 Z");
+    background: #cfe7f2;
+  }
+  .drop.filled { background: var(--water); }
+  .progress-label {
+    font-size: 12px;
+    color: var(--ink);
+    opacity: 0.75;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .actions { display: flex; gap: 8px; align-items: stretch; }
+
+  button {
+    font-family: inherit;
+    font-weight: 700;
+    border-radius: 12px;
+    border: 2px solid var(--ink);
+    cursor: pointer;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    box-shadow: 0 3px 0 var(--ink);
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+  button:focus-visible { outline: 3px solid var(--water); outline-offset: 2px; }
+
+  .btn-drank {
+    flex: 1;
+    background: var(--coral);
+    color: #fff;
+    font-size: 15px;
+    padding: 10px 8px;
+  }
+  .btn-drank:hover { background: var(--coral-deep); }
+
+  .snooze-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    justify-content: center;
+  }
+  .snooze-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink);
+    opacity: 0.6;
+    text-align: center;
+  }
+  .snooze-btns { display: flex; gap: 4px; }
+  .btn-snooze {
+    background: var(--foam);
+    color: var(--ink);
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  .btn-snooze:hover { background: #e2f3fb; }
+
+  .btn-dismiss {
+    position: absolute;
+    top: -12px;
+    right: -10px;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: #fff;
+    font-size: 13px;
+    line-height: 1;
+    box-shadow: 0 2px 0 rgba(0,0,0,0.3);
+  }
+
+  /* ---------------- Avatar ---------------- */
+  .avatar-wrap {
+    margin-top: 8px;
+    animation: bob 2.6s ease-in-out infinite;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  #wave-arm {
+    transform-origin: 118px 128px;
+    animation: wave 1.8s ease-in-out infinite;
+  }
+  @keyframes wave {
+    0%, 100% { transform: rotate(0deg); }
+    35% { transform: rotate(-26deg); }
+    55% { transform: rotate(-10deg); }
+    75% { transform: rotate(-24deg); }
+  }
+
+  .eye { animation: blink 4.2s infinite; transform-origin: center; transform-box: fill-box; }
+  @keyframes blink {
+    0%, 94%, 100% { transform: scaleY(1); }
+    96%, 98% { transform: scaleY(0.08); }
+  }
+
+  /* Celebration */
+  .confetti {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 3;
+  }
+  .confetti span {
+    position: absolute;
+    top: -12px;
+    width: 8px; height: 12px;
+    border-radius: 2px;
+    animation: fall 2.6s linear forwards;
+  }
+  @keyframes fall {
+    to { transform: translateY(480px) rotate(540deg); opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .avatar-wrap, #wave-arm, .eye { animation: none !important; }
+    #stage { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bubble">
+    <button class="btn-dismiss" id="dismiss" title="Dismiss" aria-label="Dismiss reminder">✕</button>
+    <div class="message" id="message">Time for some water!</div>
+    <div class="progress-row">
+      <div class="drops" id="drops"></div>
+      <div class="progress-label" id="progressLabel">0 of 8 today</div>
+    </div>
+    <div class="actions">
+      <button class="btn-drank" id="drank">I drank! 💧</button>
+      <div class="snooze-group">
+        <div class="snooze-label">Snooze</div>
+        <div class="snooze-btns" id="snoozeBtns"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="avatar-wrap">
+    <!-- Cartoon girl: wavy bob haircut, coral top, one arm waving,
+         the other holding up a glass of water. -->
+    <svg width="220" height="250" viewBox="0 0 220 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Water Buddy avatar waving with a glass of water">
+      <!-- waving arm (behind body) -->
+      <g id="wave-arm">
+        <path d="M118 128 Q150 110 162 78" stroke="#f6c9a8" stroke-width="16" stroke-linecap="round" fill="none"/>
+        <circle cx="163" cy="74" r="11" fill="#f6c9a8"/>
+      </g>
+
+      <!-- body / coral top -->
+      <path d="M70 240 L74 160 Q76 128 110 128 Q144 128 146 160 L150 240 Z" fill="#ff7e67" stroke="#1b3a4b" stroke-width="3"/>
+      <!-- collar -->
+      <path d="M96 132 Q110 144 124 132" fill="none" stroke="#1b3a4b" stroke-width="3" stroke-linecap="round"/>
+
+      <!-- glass-holding arm -->
+      <path d="M78 150 Q52 168 56 196" stroke="#f6c9a8" stroke-width="15" stroke-linecap="round" fill="none"/>
+      <!-- glass of water -->
+      <g>
+        <path d="M42 178 L62 178 L59 208 L45 208 Z" fill="#e9f7fd" stroke="#1b3a4b" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M44.5 190 L59.5 190 L58 208 L46 208 Z" fill="#3fb6e8"/>
+        <ellipse cx="52" cy="190" rx="7.5" ry="2.4" fill="#8fd6f2"/>
+      </g>
+      <circle cx="55" cy="198" r="9" fill="#f6c9a8"/>
+
+      <!-- neck -->
+      <rect x="102" y="112" width="16" height="20" rx="7" fill="#f6c9a8"/>
+
+      <!-- head -->
+      <circle cx="110" cy="78" r="44" fill="#f6c9a8" stroke="#1b3a4b" stroke-width="3"/>
+
+      <!-- hair: wavy bob with side part -->
+      <path d="M66 78 Q62 26 110 24 Q158 26 154 78 Q156 96 148 104 Q152 84 144 70 Q142 46 118 42 Q126 52 122 60 Q104 40 84 52 Q72 60 74 78 Q70 92 74 104 Q64 96 66 78 Z"
+            fill="#4a3226" stroke="#1b3a4b" stroke-width="3" stroke-linejoin="round"/>
+      <!-- hair strand accent -->
+      <path d="M96 34 Q108 30 120 36" fill="none" stroke="#6b4a37" stroke-width="4" stroke-linecap="round"/>
+
+      <!-- water-drop hair clip -->
+      <path d="M141 52 C141 52 147 58.5 147 61.6 A6 6 0 1 1 135 61.6 C135 58.5 141 52 141 52 Z"
+            fill="#3fb6e8" stroke="#1b3a4b" stroke-width="2.5"/>
+
+      <!-- face -->
+      <g class="eye"><ellipse cx="94" cy="80" rx="5" ry="6.5" fill="#1b3a4b"/></g>
+      <g class="eye"><ellipse cx="126" cy="80" rx="5" ry="6.5" fill="#1b3a4b"/></g>
+      <circle cx="96" cy="77.5" r="1.8" fill="#fff"/>
+      <circle cx="128" cy="77.5" r="1.8" fill="#fff"/>
+      <!-- blush -->
+      <ellipse cx="84" cy="94" rx="7" ry="4" fill="#ffb3a3" opacity="0.8"/>
+      <ellipse cx="136" cy="94" rx="7" ry="4" fill="#ffb3a3" opacity="0.8"/>
+      <!-- smile -->
+      <path d="M98 98 Q110 110 122 98" fill="none" stroke="#1b3a4b" stroke-width="3.5" stroke-linecap="round"/>
+      <!-- brows -->
+      <path d="M87 68 Q94 64 101 67" fill="none" stroke="#1b3a4b" stroke-width="3" stroke-linecap="round"/>
+      <path d="M119 67 Q126 64 133 68" fill="none" stroke="#1b3a4b" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  </div>
+</div>
+
+<div class="confetti" id="confetti"></div>
+
+<script>
+  const stage = document.getElementById("stage");
+  const messageEl = document.getElementById("message");
+  const dropsEl = document.getElementById("drops");
+  const progressLabel = document.getElementById("progressLabel");
+  const snoozeBtnsEl = document.getElementById("snoozeBtns");
+
+  function renderProgress(drinks, goal) {
+    dropsEl.innerHTML = "";
+    const shown = Math.max(goal, Math.min(drinks, goal + 4)); // show overflow up to +4
+    for (let i = 0; i < shown; i++) {
+      const d = document.createElement("span");
+      d.className = "drop" + (i < drinks ? " filled" : "");
+      dropsEl.appendChild(d);
+    }
+    progressLabel.textContent = `${drinks} of ${goal} today`;
+  }
+
+  function renderSnooze(options) {
+    snoozeBtnsEl.innerHTML = "";
+    options.forEach((min) => {
+      const b = document.createElement("button");
+      b.className = "btn-snooze";
+      b.textContent = `${min}m`;
+      b.setAttribute("aria-label", `Snooze ${min} minutes`);
+      b.addEventListener("click", () =>
+        window.waterBuddy.action({ type: "snooze", minutes: min })
+      );
+      snoozeBtnsEl.appendChild(b);
+    });
+  }
+
+  window.waterBuddy.onShow((data) => {
+    messageEl.textContent = data.message;
+    renderProgress(data.drinks, data.goal);
+    renderSnooze(data.snoozeOptions);
+    requestAnimationFrame(() => stage.classList.add("visible"));
+  });
+
+  window.waterBuddy.onHide(() => stage.classList.remove("visible"));
+
+  window.waterBuddy.onCelebrate(({ drinks, goal }) => {
+    messageEl.textContent = "🎉 Daily goal reached — amazing!";
+    renderProgress(drinks, goal);
+    confettiBurst();
+  });
+
+  document.getElementById("drank").addEventListener("click", () =>
+    window.waterBuddy.action({ type: "drank" })
+  );
+  document.getElementById("dismiss").addEventListener("click", () =>
+    window.waterBuddy.action({ type: "dismiss" })
+  );
+
+  function confettiBurst() {
+    const box = document.getElementById("confetti");
+    const colors = ["#3fb6e8", "#ff7e67", "#ffd166", "#1b3a4b", "#8fd6f2"];
+    for (let i = 0; i < 36; i++) {
+      const s = document.createElement("span");
+      s.style.left = Math.random() * 100 + "%";
+      s.style.background = colors[i % colors.length];
+      s.style.animationDelay = Math.random() * 0.5 + "s";
+      s.style.animationDuration = 1.8 + Math.random() * 1.2 + "s";
+      box.appendChild(s);
+      setTimeout(() => s.remove(), 3200);
+    }
+  }
+</script>
+</body>
+</html>
